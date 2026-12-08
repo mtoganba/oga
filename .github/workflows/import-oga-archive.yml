@@ -1,0 +1,51 @@
+name: Import Cabinet OGA archive
+
+on:
+  push:
+    branches: [oga-archive-import]
+    paths: [saq-oga-model-main.zip]
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Unpack source into main
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive=$(mktemp)
+          cp saq-oga-model-main.zip "$archive"
+          git switch --detach origin/main
+          test "$(git rev-parse HEAD)" = 6f45bdba29e8bd23d3f6a3e822b7037eb87ebf21
+          python3 - "$archive" <<'PY'
+          from pathlib import Path, PurePosixPath
+          from stat import S_ISLNK
+          from sys import argv
+          from zipfile import ZipFile
+
+          with ZipFile(argv[1]) as archive:
+              for entry in archive.infolist():
+                  path = PurePosixPath(entry.filename)
+                  if (path.is_absolute() or not path.parts or path.parts[0] != 'saq-oga-model-main'
+                      or '..' in path.parts or '.git' in path.parts or S_ISLNK(entry.external_attr >> 16)):
+                      raise ValueError(entry.filename)
+                  if entry.is_dir():
+                      continue
+                  destination = Path(*path.parts[1:])
+                  if destination.parts[:2] == ('.github', 'workflows'):
+                      continue
+                  destination.parent.mkdir(parents=True, exist_ok=True)
+                  destination.write_bytes(archive.read(entry))
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add --all
+          git diff --cached --check
+          git commit -m 'Import Cabinet OGA source archive'
+          git push origin HEAD:refs/heads/main
+          git push origin --delete oga-archive-import
