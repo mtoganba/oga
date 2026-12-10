@@ -4,12 +4,16 @@ const labels = {
     accepted: "Приняты",
     overdue: "Срок истёк",
     earlierReplies: "Предыдущие ответы",
+    removed: "Снят с контроля",
+    extended: "Срок продлён",
   },
   kk: {
     needsReply: "Жауап қажет",
     accepted: "Қабылданды",
     overdue: "Мерзімі өтті",
     earlierReplies: "Алдыңғы жауаптар",
+    removed: "Бақылаудан алынды",
+    extended: "Мерзім ұзартылды",
   },
 };
 
@@ -28,7 +32,7 @@ function pointCopy(point) {
 }
 
 export function createExecutionPanel({
-  React, Icon, ReplyForm, useCabinet, collectReplies, pointState,
+  React, Icon, ReplyForm, ReplyContents, useCabinet, collectReplies, pointProgress,
   formatDate, formatDateTime, today, attachmentUrl,
 }) {
   const h = React.createElement;
@@ -40,7 +44,7 @@ export function createExecutionPanel({
         h("time", { dateTime: reply.at }, formatDateTime(reply.at, lang)),
         h("span", { className: "reply-status " + reply.status }, t.replyStates[reply.status]),
       ),
-      h("p", { className: "point-reply-text" }, reply.text),
+      h(ReplyContents, { reply }),
       h("small", null, reply.actor, reply.completed && " · " + t.done(formatDate(reply.completed, lang))),
       reply.status === "returned" && reply.reviewReason &&
         h("p", { className: "point-review-reason" }, t.returnedReason(reply.reviewReason)),
@@ -69,13 +73,16 @@ export function createExecutionPanel({
     );
   }
 
-  function ExecutionPoint({ prescription, point, number, state, replies, closed }) {
+  function ExecutionPoint({ prescription, point, number, progress, replies, closed }) {
     const { lang, t } = useCabinet();
     const [editing, setEditing] = React.useState(false);
     const trigger = React.useRef(null);
     const headingId = React.useId();
     const formId = React.useId();
     const { title, body } = pointCopy(point);
+    const { state, removed, approvedDeadline } = progress;
+    const stateLabel = removed ? labels[lang].removed :
+      state === "awaiting" && approvedDeadline ? labels[lang].extended : t.pointStates[state];
     const canReply = !closed && state !== "accepted";
     const overdue = point.deadline && state !== "accepted" && point.deadline < today();
 
@@ -89,7 +96,7 @@ export function createExecutionPanel({
         h("div", { className: "point-copy" },
           h("div", { className: "point-kicker" },
             h("h3", { id: headingId }, t.pointN(String(number))),
-            h("span", { className: "point-status", "data-state": state }, t.pointStates[state]),
+            h("span", { className: "point-status", "data-state": state }, stateLabel),
           ),
           title && h("p", { className: "point-instruction" }, title),
           body && h("p", { className: title ? "point-description" : "point-description standalone" }, body),
@@ -107,7 +114,7 @@ export function createExecutionPanel({
           canReply && !editing && h("button", {
             type: "button", className: "button primary point-answer", ref: trigger,
             "aria-controls": formId, "aria-describedby": headingId, onClick: () => setEditing(true),
-          }, h(Icon, { name: "reply", size: 16 }), replies.length ? t.addToPoint : t.answerPoint),
+          }, h(Icon, { name: "reply", size: 16 }), replies.length && state !== "awaiting" ? t.addToPoint : t.answerPoint),
         ),
       ),
       h("div", { id: formId, hidden: !canReply || !editing }, canReply && editing &&
@@ -126,11 +133,11 @@ export function createExecutionPanel({
     const { lang, t, open } = useCabinet();
     const allReplies = collectReplies(prescription);
     const items = prescription.points.map(point => ({
-      point, state: pointState(allReplies, point.id),
+      point, progress: pointProgress(allReplies, point.id),
       replies: allReplies.filter(reply => reply.pointId === point.id),
     }));
-    const accepted = items.filter(item => item.state === "accepted").length;
-    const submitted = items.filter(item => item.state === "submitted").length;
+    const accepted = items.filter(item => item.progress.state === "accepted").length;
+    const submitted = items.filter(item => item.progress.state === "submitted").length;
     const titleId = React.useId();
 
     return h("section", { className: "panel execution-panel", "aria-labelledby": titleId },
