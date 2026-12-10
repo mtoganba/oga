@@ -258,6 +258,84 @@
   white-space: normal;
 }
 
+.point-request-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.point-request-picker legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 650;
+}
+.point-request-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.point-request-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.point-request-choice input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--brand);
+}
+.point-request-choice:has(input:checked) {
+  border-color: var(--brand);
+  background: #eaf1f7;
+}
+.point-request-choice:has(input:focus-visible), .point-request-date input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.point-request-form textarea {
+  width: min(100%, 74ch);
+}
+.point-request-date input {
+  width: min(100%, 15rem);
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--brand);
+  font: inherit;
+}
+.point-request-files summary {
+  width: fit-content;
+  color: var(--brand);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.point-request-files label {
+  width: min(100%, 32rem);
+  margin-top: 9px;
+}
+.point-request-title {
+  margin: 7px 0 0;
+  color: var(--brand);
+  font-size: 15px;
+  font-weight: 650;
+}
+
 .point-history {
   padding: 14px 20px 16px;
   border-top: 1px solid var(--line-soft);
