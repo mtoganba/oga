@@ -14,18 +14,17 @@ const words = {
       registry: "Жалобы и возражения",
       filed: "Подано",
       empty: "Поданных жалоб и возражений пока нет",
-      emptyHint: "Откройте проверку и нажмите «Подать возражение» у аудиторского отчёта или «Подать жалобу» у предписания.",
+      emptyHint: "Откройте проверку и нажмите «Направить возражение» у аудиторского отчёта или «Направить жалобу» у предписания.",
       noMatches: "Жалобы и возражения по этому запросу не найдены",
     },
     complaint: {
-      action: "Подать жалобу",
       issuer: "Орган аудита",
       unavailableHint: "Откройте предписание в карточке проверки.",
       printIssuer: "Наименование органа, проводившего аудит",
       linkedAct: "Связанный аудиторский отчёт",
     },
     objection: {
-      action: "Подать возражение",
+      action: "Направить возражение",
       acknowledge: "Ознакомиться с возражением",
       formTitle: "Подача возражения",
       complaint: "Возражение",
@@ -38,9 +37,10 @@ const words = {
       language: "Язык возражения",
       sections: "Разделы возражения",
       place: "Место составления",
-      address: "Место нахождения",
+      address: "Местонахождение",
       grounds: "Обстоятельства и доказательства",
-      point: "Пункт аудиторского отчёта",
+      point: "Оспариваемый пункт",
+      actPoints: "Пункты отчёта",
       circumstances: "Доводы",
       circumstancesHint: "Укажите обстоятельства, на которых основаны ваши требования",
       attachments: "Доказательства",
@@ -54,15 +54,16 @@ const words = {
       storageError: "Не удалось сохранить возражение. Повторите попытку.",
       alreadySubmitted: "Этот черновик уже подписан и подан. Возражение доступно в разделе «Апелляционная комиссия».",
       issues: {
-        address: "Укажите место нахождения.",
         place: "Укажите место составления.",
-        point: "Выберите пункт аудиторского отчёта.",
+        point: "Выберите пункт отчёта или нарушение.",
         circumstances: "Укажите доводы по этому пункту.",
         deadline: "Срок подачи возражения по этому отчёту истёк.",
       },
-      pointLabel: point => `Пункт ${point.number} отчёта`,
+      pointLabel: point => point.kind === "violation"
+        ? `Нарушение № ${point.number} · п. ${point.section} отчёта`
+        : `Пункт ${point.number} отчёта`,
     },
-    until: date => `до ${date}`,
+    until: { objection: date => `Возражение до ${date}`, complaint: date => `Жалоба до ${date}` },
     expired: { objection: date => `Срок подачи возражения истёк ${date}`, complaint: date => `Срок подачи жалобы истёк ${date}` },
     review: {
       complaint: {
@@ -86,9 +87,11 @@ const words = {
       issuer: "Наименование уполномоченного органа по внутреннему государственному аудиту, проводившего государственный аудит:",
       grounds: "Обстоятельства, на которые объект государственного аудита, подавший возражение, основывает свои требования, и доказательства, подтверждающие эти обстоятельства.",
       point: number => `Пункт № ${number}.`,
+      violation: (number, section) => `Нарушение № ${number} (пункт ${section} отчёта).`,
       evidence: "Доказательства:",
       files: "Перечень прилагаемых документов:",
       filesOf: number => `К пункту № ${number}:`,
+      filesOfViolation: number => `К нарушению № ${number}:`,
       leader: "Руководитель объекта государственного аудита:",
       signature: "Подпись",
     },
@@ -97,18 +100,17 @@ const words = {
     registry: {
       registry: "Шағымдар мен қарсылықтар",
       empty: "Әзірге берілген шағымдар мен қарсылықтар жоқ",
-      emptyHint: "Тексеруді ашып, аудиторлық есептің жанындағы «Қарсылық беру» немесе нұсқаманың жанындағы «Шағым беру» батырмасын басыңыз.",
+      emptyHint: "Тексеруді ашып, аудиторлық есептің жанындағы «Қарсылық жолдау» немесе нұсқаманың жанындағы «Шағым жолдау» батырмасын басыңыз.",
       noMatches: "Сұрау бойынша шағымдар мен қарсылықтар табылмады",
     },
     complaint: {
-      action: "Шағым беру",
       issuer: "Аудит органы",
       unavailableHint: "Тексеру карточкасынан нұсқаманы ашыңыз.",
       printIssuer: "Аудит жүргізген органның атауы",
       linkedAct: "Байланысты аудиторлық есеп",
     },
     objection: {
-      action: "Қарсылық беру",
+      action: "Қарсылық жолдау",
       acknowledge: "Қарсылық білдіріп танысу",
       formTitle: "Қарсылық беру",
       complaint: "Қарсылық",
@@ -124,7 +126,8 @@ const words = {
       place: "Жасалған жері",
       address: "Орналасқан жері",
       grounds: "Мән-жайлар мен дәлелдемелер",
-      point: "Аудиторлық есептің тармағы",
+      point: "Дауланатын тармақ",
+      actPoints: "Есептің тармақтары",
       circumstances: "Дәлелдер",
       circumstancesHint: "Талаптарыңыз негізделетін мән-жайларды көрсетіңіз",
       attachments: "Дәлелдемелер",
@@ -138,15 +141,16 @@ const words = {
       storageError: "Қарсылықты сақтау мүмкін болмады. Қайта көріңіз.",
       alreadySubmitted: "Бұл жобаға қол қойылып, ол берілді. Қарсылық «Апелляциялық комиссия» бөлімінде қолжетімді.",
       issues: {
-        address: "Орналасқан жерін көрсетіңіз.",
         place: "Жасалған жерін көрсетіңіз.",
-        point: "Аудиторлық есептің тармағын таңдаңыз.",
+        point: "Есептің тармағын немесе бұзушылықты таңдаңыз.",
         circumstances: "Осы тармақ бойынша дәлелдерді көрсетіңіз.",
         deadline: "Осы есеп бойынша қарсылық беру мерзімі аяқталды.",
       },
-      pointLabel: point => `Есептің ${point.number}-тармағы`,
+      pointLabel: point => point.kind === "violation"
+        ? `№ ${point.number} бұзушылық · есептің ${point.section}-тармағы`
+        : `Есептің ${point.number}-тармағы`,
     },
-    until: date => `${date} дейін`,
+    until: { objection: date => `Қарсылық ${date} дейін`, complaint: date => `Шағым ${date} дейін` },
     expired: { objection: date => `Қарсылық беру мерзімі ${date} аяқталды`, complaint: date => `Шағым беру мерзімі ${date} аяқталды` },
     review: {
       complaint: {
@@ -169,9 +173,11 @@ const words = {
       issuer: "Мемлекеттік аудит жүргізген ішкі мемлекеттік аудит жөніндегі уәкілетті органның атауы:",
       grounds: "Қарсылық беретін мемлекеттік аудит объектісі өз талаптарын негіздейтін мән-жайлар және осы мән-жайларды растайтын дәлелдемелер.",
       point: number => `№ ${number}.`,
+      violation: (number, section) => `№ ${number} бұзушылық (есептің ${section}-тармағы).`,
       evidence: "Дәлелдемелер:",
       files: "Қоса тіркелген құжаттар тізімі:",
       filesOf: number => `№ ${number} тармаққа:`,
+      filesOfViolation: number => `№ ${number} бұзушылыққа:`,
       leader: "Мемлекеттік аудит объектісінің басшысы:",
       signature: "Қолы",
     },
@@ -198,10 +204,98 @@ export function reviewBody({ lang, target }, kind, base) {
   return isAudit(target.source) ? words[lang].review[appealType(target)][kind] ?? base : base;
 }
 
-export function reportPoints(document) {
-  return document.points.map(point => ({
-    id: `report:${point.id}`, kind: "report-point", number: point.id, title: point.title ?? "", detail: point.text,
-  }));
+// Пункты печатных форм отчёта. findings: пункт, в котором описаны выявленные нарушения.
+const reportForms = {
+  compliance: {
+    name: { ru: "Аудит соответствия", kk: "Сәйкестік аудиті" },
+    findings: 11,
+    items: {
+      ru: [
+        "Наименование объекта государственного аудита",
+        "Тип внутреннего государственного аудита",
+        "Вид проверки",
+        "Поручение на проведение аудиторского мероприятия",
+        "Внутренний государственный аудит проведен",
+        "Цель, предмет внутреннего государственного аудита",
+        "Период, охваченный внутренним государственным аудитом",
+        "Сроки проведения внутреннего государственного аудита",
+        "Должностные лица объекта государственного аудита",
+        "Сведения о результатах предыдущего государственного аудита (контроля) и проверок",
+        "Сведения о результатах проведенного внутреннего государственного аудита",
+        "Оценка в области государственного аудита или деятельности объекта аудита на предмет соответствия выявленных результатов показателям государственного аудита",
+        "Воспрепятствования в проведении внутреннего государственного аудита",
+        "Меры, принятые в ходе внутреннего государственного аудита",
+        "Уведомление о выявленных нарушениях субъектов предпринимательства и иных лиц (статья 37 Закона)",
+      ],
+      kk: [
+        "Мемлекеттік аудит объектісінің атауы",
+        "Ішкі мемлекеттік аудит типі",
+        "Тексеру түрі",
+        "Аудиторлық іс-шараны жүргізуге тапсырма",
+        "Ішкі мемлекеттік аудитті жүргізген",
+        "Ішкі мемлекеттік аудиттің мақсаты, нысанасы",
+        "Ішкі мемлекеттік аудитпен қамтылған кезең",
+        "Ішкі мемлекеттік аудит жүргізу мерзімдері",
+        "Мемлекеттік аудит объектісінің лауазымды адамдары",
+        "Алдыңғы мемлекеттік аудит (бақылау) және тексерулер нәтижелері туралы мәліметтер",
+        "Жүргізілген ішкі мемлекеттік аудит нәтижелері туралы мәліметтер",
+        "Анықталған нәтижелердің мемлекеттік аудит көрсеткіштеріне сәйкестігі тұрғысынан мемлекеттік аудит саласындағы немесе аудит объектісінің қызметін бағалау",
+        "Ішкі мемлекеттік аудит жүргізуге кедергі келтіру",
+        "Ішкі мемлекеттік аудит барысында қабылданған шаралар",
+        "Кәсіпкерлік субъектілерін және өзге де тұлғаларды анықталған бұзушылықтар туралы хабардар ету (Заңның 37-бабы)",
+      ],
+    },
+  },
+  consolidated: {
+    name: { ru: "Аудит консолидированной финансовой отчётности", kk: "Шоғырландырылған қаржылық есептілік аудиті" },
+    findings: 7,
+    items: {
+      ru: [
+        "Мы провели аудит",
+        "Должностные лица объекта государственного аудита",
+        "Ответственность руководства государственного органа (учреждения) за консолидированную финансовую отчетность",
+        "Ответственность аудитора",
+        "Сведения о результатах предыдущего внутреннего государственного аудита",
+        "Воспрепятствования в проведении внутреннего государственного аудита",
+        "Основание для выражения аудиторского мнения",
+        "Мнение аудитора",
+        "Меры, принятые объектом в ходе государственного аудита",
+      ],
+      kk: [
+        "Біз аудит жүргіздік",
+        "Мемлекеттік аудит объектісінің лауазымды адамдары",
+        "Мемлекеттік орган (мекеме) басшылығының шоғырландырылған қаржылық есептілік үшін жауапкершілігі",
+        "Аудитордың жауапкершілігі",
+        "Алдыңғы ішкі мемлекеттік аудит нәтижелері туралы мәліметтер",
+        "Ішкі мемлекеттік аудит жүргізуге кедергі келтіру",
+        "Аудиторлық пікір білдіру үшін негіз",
+        "Аудитордың пікірі",
+        "Мемлекеттік аудит барысында объект қабылдаған шаралар",
+      ],
+    },
+  },
+};
+
+const auditTypeLabel = { ru: "Тип аудита", kk: "Аудит типі" };
+export const addressLabel = { ru: "Местонахождение", kk: "Орналасқан жері" };
+
+export function auditTypeFact(auditCase, lang) {
+  const form = reportForms[auditCase.auditType];
+  return form ? { label: auditTypeLabel[lang], value: form.name[lang] } : null;
+}
+
+// Оспорить можно любой пункт отчёта или отдельное нарушение.
+export function reportPoints(auditCase, document, lang) {
+  const { items, findings } = reportForms[auditCase.auditType] ?? reportForms.compliance;
+  return [
+    ...items[lang].map((title, index) => ({
+      id: `report-item:${index + 1}`, kind: "report-point", number: String(index + 1), title,
+    })),
+    ...(document.violations ?? []).map(violation => ({
+      id: `violation:${violation.number}`, kind: "violation", number: violation.number, section: findings,
+      title: violation.title, detail: violation.text,
+    })),
+  ];
 }
 
 export function createAppealRules({ addWorkingDays, complaintDeadline, dayOf }) {
@@ -225,30 +319,35 @@ export function createAppealRules({ addWorkingDays, complaintDeadline, dayOf }) 
 export function createAuditAppeals({ React, Icon, Link, useCabinet, appealDeadline, baseWords, formatDate, today, attachmentUrl }) {
   const h = React.createElement;
 
+  const targetOf = (auditCase, document) =>
+    ({ source: auditCase.source, kind: document.kind, caseId: auditCase.id, documentId: document.id });
+
+  // Ссылка на жалобу в профконтроле, срок подачи в ВГА и СВА.
   function AppealAction({ auditCase, document }) {
     const { lang } = useCabinet();
     const deadline = appealDeadline(auditCase, document);
     if (!deadline) return null;
-    const target = { source: auditCase.source, kind: document.kind, caseId: auditCase.id, documentId: document.id };
-    const audit = isAudit(auditCase.source);
-    if (deadline < today()) {
-      return audit ? h("span", null, words[lang].expired[appealType(target)](formatDate(deadline, lang))) : null;
+    const target = targetOf(auditCase, document);
+    const expired = deadline < today();
+    if (isAudit(auditCase.source)) {
+      const note = words[lang][expired ? "expired" : "until"][appealType(target)];
+      return h("span", null, note(formatDate(deadline, lang)));
     }
-    return h(React.Fragment, null,
-      h(Link, { to: appealFormPath(target), className: "text-button reply-link" },
-        h(Icon, { name: "file", size: 14 }), appealWords(baseWords[lang], lang, target).action),
-      audit && h("span", null, words[lang].until(formatDate(deadline, lang))));
+    return expired ? null : h(Link, { to: appealFormPath(target), className: "text-button reply-link" },
+      h(Icon, { name: "file", size: 14 }), baseWords[lang].action);
   }
 
-  // В окне отчёта: ознакомление регистрируется вместе с поданным возражением.
-  function ObjectionButton({ auditCase, document, onOpen }) {
+  function AppealButton({ auditCase, document, onOpen, acknowledging = false }) {
     const { lang } = useCabinet();
-    if (!isAudit(auditCase.source) || !isObjection(document) || appealDeadline(auditCase, document) < today()) return null;
-    const own = words[lang].objection;
-    return h(Link, {
-      className: "button outline", onClick: onOpen,
-      to: appealFormPath({ kind: document.kind, caseId: auditCase.id, documentId: document.id }),
-    }, h(Icon, { name: "file", size: 16 }), document.receipt ? own.action : own.acknowledge);
+    if (!isAudit(auditCase.source)) return null;
+    const deadline = appealDeadline(auditCase, document);
+    if (!deadline || deadline < today()) return null;
+    const target = targetOf(auditCase, document);
+    const own = appealWords(baseWords[lang], lang, target);
+    // В окне отчёта ознакомление регистрируется вместе с поданным возражением.
+    const label = acknowledging && isObjection(target) && !document.receipt ? own.acknowledge : own.action;
+    return h(Link, { className: "button outline appeal-button", onClick: onOpen, to: appealFormPath(target) },
+      h(Icon, { name: "file", size: 16 }), label);
   }
 
   function ObjectionPaper({ content, submitted }) {
@@ -256,6 +355,10 @@ export function createAuditAppeals({ React, Icon, Link, useCabinet, appealDeadli
     const text = words[lang].paper;
     const blank = "____________________";
     const attached = grounds.filter(({ attachments }) => attachments.length);
+    const pointTitle = point => point?.kind === "violation"
+      ? text.violation(point.number, point.section) : text.point(point?.number ?? "__");
+    const filesTitle = point => point?.kind === "violation"
+      ? text.filesOfViolation(point.number) : text.filesOf(point?.number ?? "__");
     const section = (number, title, ...body) =>
       h("section", null, h("h3", null, `${number}. ${title}`), ...body);
 
@@ -272,13 +375,13 @@ export function createAuditAppeals({ React, Icon, Link, useCabinet, appealDeadli
       section(3, text.issuer, h("p", null, target.issuer)),
       section(4, text.grounds, ...grounds.map(({ point, circumstances, attachments }, index) =>
         h("div", { className: "complaint-paper-ground", key: point?.id ?? index },
-          h("h4", null, text.point(point?.number ?? "__"), " ", point?.title),
+          h("h4", null, pointTitle(point), " ", point?.title),
           h("p", { className: "complaint-paper-text" }, circumstances || "—"),
           h("p", null, text.evidence, " ", attachments.map(file => file.filename).join(", ") || "—")))),
       section(5, text.files, ...(attached.length
         ? attached.map(({ point, attachments }, index) =>
           h("div", { className: "complaint-paper-ground", key: point?.id ?? index },
-            h("h4", null, text.filesOf(point?.number ?? "__")),
+            h("h4", null, filesTitle(point)),
             h("ul", null, attachments.map(file => h("li", { key: file.id },
               submitted ? h("a", { href: attachmentUrl(file.id), download: file.filename }, file.filename) : file.filename)))))
         : [h("p", { key: "none" }, "—")])),
@@ -290,5 +393,5 @@ export function createAuditAppeals({ React, Icon, Link, useCabinet, appealDeadli
             : `${text.signature} ${blank}`)));
   }
 
-  return { AppealAction, ObjectionButton, ObjectionPaper };
+  return { AppealAction, AppealButton, ObjectionPaper };
 }

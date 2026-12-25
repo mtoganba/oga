@@ -1,0 +1,12 @@
+.doc-line .appeal-button {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+
+@media (max-width: 650px) {
+  .doc-line .appeal-button {
+    grid-column: 2 / -1;
+    justify-self: start;
+  }
+}
