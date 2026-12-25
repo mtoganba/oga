@@ -2,10 +2,14 @@
 const REPORT_SENT = "2026-12-24T05:00:00Z";
 const PRESCRIPTION_SENT = "2026-12-25T05:00:00Z";
 
+// Местонахождение объекта берётся в возражение из профиля.
+const address = { ru: "г. Астана, ул. Учебная, 1", kk: "Астана қ., Учебная көшесі, 1" };
+
 const cases = [
   {
     id: "6d0f3f0a-51f2-4c0e-9f0b-1a7c5b2e4d15",
     source: "vga",
+    auditType: "compliance",
     number: "ЭВГА-2026-015",
     title: {
       ru: "Тестовый аудит государственных закупок",
@@ -20,7 +24,7 @@ const cases = [
     report: {
       id: "0b8a5c1e-7d34-4f86-a2c9-3e1f60d7b815",
       number: "15-АО",
-      points: [
+      violations: [
         {
           title: { ru: "Планирование закупок", kk: "Сатып алуды жоспарлау" },
           text: {
@@ -68,8 +72,67 @@ const cases = [
     },
   },
   {
+    id: "a95c4d07-6b1e-4f3a-8d29-e7403b8c1f16",
+    source: "vga",
+    auditType: "consolidated",
+    number: "ЭВГА-2026-016",
+    title: {
+      ru: "Тестовый аудит консолидированной финансовой отчётности",
+      kk: "Шоғырландырылған қаржылық есептіліктің тесттік аудиті",
+    },
+    issuer: {
+      ru: "Департамент внутреннего государственного аудита",
+      kk: "Ішкі мемлекеттік аудит департаменті",
+    },
+    start: "2026-12-01",
+    end: "2026-12-23",
+    report: {
+      id: "3e8b2f96-c50d-4a17-9f64-b1d7082e5a16",
+      number: "16-АО",
+      violations: [
+        {
+          title: { ru: "Представительские расходы", kk: "Өкілдік шығыстар" },
+          text: {
+            ru: "Представительские расходы отражены в отчётности без подтверждающих документов.",
+            kk: "Өкілдік шығыстар есептілікте растайтын құжаттарсыз көрсетілген.",
+          },
+        },
+        {
+          title: { ru: "Взаимные операции", kk: "Өзара операциялар" },
+          text: {
+            ru: "При консолидации не исключены взаимные расчёты с подведомственной организацией.",
+            kk: "Шоғырландыру кезінде ведомстволық бағынысты ұйыммен өзара есеп айырысулар алынып тасталмаған.",
+          },
+        },
+      ],
+    },
+    prescription: {
+      id: "d6107c3b-94ea-4b82-a3f5-5c2e9d804b16",
+      number: "16-ПР",
+      points: [
+        {
+          title: { ru: "Подтвердить представительские расходы", kk: "Өкілдік шығыстарды растау" },
+          text: {
+            ru: "Представить документы, подтверждающие представительские расходы.",
+            kk: "Өкілдік шығыстарды растайтын құжаттарды ұсыну.",
+          },
+          deadline: "2027-01-22",
+        },
+        {
+          title: { ru: "Исправить консолидированную отчётность", kk: "Шоғырландырылған есептілікті түзету" },
+          text: {
+            ru: "Исключить взаимные расчёты и представить исправленную отчётность.",
+            kk: "Өзара есеп айырысуларды алып тастап, түзетілген есептілікті ұсыну.",
+          },
+          deadline: "2027-01-29",
+        },
+      ],
+    },
+  },
+  {
     id: "e2b7a9c4-3f58-4d61-b0a3-7c94d15e2f12",
     source: "sva",
+    auditType: "compliance",
     number: "СВА-2026-012",
     title: {
       ru: "Тестовый аудит учёта материальных запасов",
@@ -81,7 +144,7 @@ const cases = [
     report: {
       id: "91d6e4f8-2a7c-4b3d-95e1-c08f7a3b6d12",
       number: "12-АО",
-      points: [
+      violations: [
         {
           title: { ru: "Инвентаризация", kk: "Түгендеу" },
           text: {
@@ -133,13 +196,16 @@ function buildCase(item, lang, kinds) {
   const { report, prescription } = item;
   const shared = { version: 1, receipt: null, replies: [] };
   return {
-    id: item.id, source: item.source, category: null, number: item.number,
+    id: item.id, source: item.source, auditType: item.auditType, category: null, number: item.number,
     title: item.title[lang], issuer: item.issuer[lang],
     start: item.start, end: item.end, status: "execution",
     documents: [
       {
         ...shared, id: report.id, sourceId: "report", kind: "report", title: kinds[item.source].report,
-        number: report.number, sentAt: REPORT_SENT, points: localPoints(report.points, lang), action: null,
+        number: report.number, sentAt: REPORT_SENT, points: [], action: null,
+        violations: report.violations.map((violation, index) => ({
+          number: String(index + 1), title: violation.title[lang], text: violation.text[lang],
+        })),
       },
       {
         ...shared, id: prescription.id, sourceId: "prescription", kind: "prescription",
@@ -160,6 +226,7 @@ export function withAuditTests(demo) {
     ...snapshot,
     data: {
       ...snapshot.data,
+      profile: { ...snapshot.data.profile, address: address[lang] },
       cases: [...cases.map(item => buildCase(item, lang, snapshot.catalog.kinds)), ...snapshot.data.cases],
     },
   }]));
