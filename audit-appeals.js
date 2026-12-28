@@ -63,7 +63,6 @@ const words = {
         ? `Нарушение № ${point.number} · п. ${point.section} отчёта`
         : `Пункт ${point.number} отчёта`,
     },
-    until: { objection: date => `Возражение до ${date}`, complaint: date => `Жалоба до ${date}` },
     expired: { objection: date => `Срок подачи возражения истёк ${date}`, complaint: date => `Срок подачи жалобы истёк ${date}` },
     review: {
       complaint: {
@@ -150,7 +149,6 @@ const words = {
         ? `№ ${point.number} бұзушылық · есептің ${point.section}-тармағы`
         : `Есептің ${point.number}-тармағы`,
     },
-    until: { objection: date => `Қарсылық ${date} дейін`, complaint: date => `Шағым ${date} дейін` },
     expired: { objection: date => `Қарсылық беру мерзімі ${date} аяқталды`, complaint: date => `Шағым беру мерзімі ${date} аяқталды` },
     review: {
       complaint: {
@@ -322,32 +320,27 @@ export function createAuditAppeals({ React, Icon, Link, useCabinet, appealDeadli
   const targetOf = (auditCase, document) =>
     ({ source: auditCase.source, kind: document.kind, caseId: auditCase.id, documentId: document.id });
 
-  // Ссылка на жалобу в профконтроле, срок подачи в ВГА и СВА.
+  // Во всех направлениях ссылка выглядит одинаково: в строке документа, после номера и даты.
   function AppealAction({ auditCase, document }) {
     const { lang } = useCabinet();
     const deadline = appealDeadline(auditCase, document);
     if (!deadline) return null;
     const target = targetOf(auditCase, document);
-    const expired = deadline < today();
-    if (isAudit(auditCase.source)) {
-      const note = words[lang][expired ? "expired" : "until"][appealType(target)];
-      return h("span", null, note(formatDate(deadline, lang)));
+    if (deadline < today()) {
+      return isAudit(auditCase.source)
+        ? h("span", null, words[lang].expired[appealType(target)](formatDate(deadline, lang))) : null;
     }
-    return expired ? null : h(Link, { to: appealFormPath(target), className: "text-button reply-link" },
-      h(Icon, { name: "file", size: 14 }), baseWords[lang].action);
+    return h(Link, { to: appealFormPath(target), className: "text-button reply-link" },
+      h(Icon, { name: "file", size: 14 }), appealWords(baseWords[lang], lang, target).action);
   }
 
-  function AppealButton({ auditCase, document, onOpen, acknowledging = false }) {
+  // В окне отчёта: ознакомление регистрируется вместе с поданным возражением.
+  function ObjectionButton({ auditCase, document, onOpen }) {
     const { lang } = useCabinet();
-    if (!isAudit(auditCase.source)) return null;
-    const deadline = appealDeadline(auditCase, document);
-    if (!deadline || deadline < today()) return null;
-    const target = targetOf(auditCase, document);
-    const own = appealWords(baseWords[lang], lang, target);
-    // В окне отчёта ознакомление регистрируется вместе с поданным возражением.
-    const label = acknowledging && isObjection(target) && !document.receipt ? own.acknowledge : own.action;
-    return h(Link, { className: "button outline appeal-button", onClick: onOpen, to: appealFormPath(target) },
-      h(Icon, { name: "file", size: 16 }), label);
+    if (!isAudit(auditCase.source) || !isObjection(document) || appealDeadline(auditCase, document) < today()) return null;
+    const own = words[lang].objection;
+    return h(Link, { className: "button outline", onClick: onOpen, to: appealFormPath(targetOf(auditCase, document)) },
+      h(Icon, { name: "file", size: 16 }), document.receipt ? own.action : own.acknowledge);
   }
 
   function ObjectionPaper({ content, submitted }) {
@@ -393,5 +386,5 @@ export function createAuditAppeals({ React, Icon, Link, useCabinet, appealDeadli
             : `${text.signature} ${blank}`)));
   }
 
-  return { AppealAction, AppealButton, ObjectionPaper };
+  return { AppealAction, ObjectionButton, ObjectionPaper };
 }
