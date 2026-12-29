@@ -87,7 +87,6 @@ const words = {
       grounds: "Обстоятельства, на которые объект государственного аудита, подавший возражение, основывает свои требования, и доказательства, подтверждающие эти обстоятельства.",
       point: number => `Пункт № ${number}.`,
       violation: (number, section) => `Нарушение № ${number} (пункт ${section} отчёта).`,
-      evidence: "Доказательства:",
       files: "Перечень прилагаемых документов:",
       filesOf: number => `К пункту № ${number}:`,
       filesOfViolation: number => `К нарушению № ${number}:`,
@@ -172,7 +171,6 @@ const words = {
       grounds: "Қарсылық беретін мемлекеттік аудит объектісі өз талаптарын негіздейтін мән-жайлар және осы мән-жайларды растайтын дәлелдемелер.",
       point: number => `№ ${number}.`,
       violation: (number, section) => `№ ${number} бұзушылық (есептің ${section}-тармағы).`,
-      evidence: "Дәлелдемелер:",
       files: "Қоса тіркелген құжаттар тізімі:",
       filesOf: number => `№ ${number} тармаққа:`,
       filesOfViolation: number => `№ ${number} бұзушылыққа:`,
@@ -366,11 +364,10 @@ export function createAuditAppeals({ React, Icon, Link, useCabinet, appealDeadli
       section(1, text.applicant, h("p", null, applicant.name, ", ", content.postalAddress || blank)),
       section(2, text.bin, h("p", null, applicant.id)),
       section(3, text.issuer, h("p", null, target.issuer)),
-      section(4, text.grounds, ...grounds.map(({ point, circumstances, attachments }, index) =>
+      section(4, text.grounds, ...grounds.map(({ point, circumstances }, index) =>
         h("div", { className: "complaint-paper-ground", key: point?.id ?? index },
           h("h4", null, pointTitle(point), " ", point?.title),
-          h("p", { className: "complaint-paper-text" }, circumstances || "—"),
-          h("p", null, text.evidence, " ", attachments.map(file => file.filename).join(", ") || "—")))),
+          h("p", { className: "complaint-paper-text" }, circumstances || "—")))),
       section(5, text.files, ...(attached.length
         ? attached.map(({ point, attachments }, index) =>
           h("div", { className: "complaint-paper-ground", key: point?.id ?? index },
